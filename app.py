@@ -44,7 +44,7 @@ if st.button("Predict Price"):
             'change1': change1, 'roll3': roll3,
             'month': month, 'temp': temp, 'rain': rain
         }])
-        pred = float(m.predict(input_data)[0])
+       pred = float(m.predict(input_data.values)[0])
         lag3 = lag2
         lag2 = lag1
         lag1 = pred
