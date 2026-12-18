@@ -1,16 +1,13 @@
 import streamlit as st
 import pandas as pd
 import pickle
+from datetime import datetime
 
 st.title("Sabzi Price Prediction")
 
-filled = pd.read_csv("filled.csv")
-filled.columns = [c.strip().lower() for c in filled.columns]
-
-date_col = [c for c in filled.columns if "date" in c][0]
-price_col = [c for c in filled.columns if "price" in c][0]
-temp_col = [c for c in filled.columns if "temp" in c][0]
-rain_col = [c for c in filled.columns if "rain" in c][0]
+filled = pd.read_csv("filled.csv", index_col=0)
+filled.index = pd.to_datetime(filled.index)
+filled.columns = [c.strip() for c in filled.columns]
 
 with open("model.pkl", "rb") as f:
     m = pickle.load(f)
@@ -19,24 +16,25 @@ veg = st.selectbox("Which vegetable do you want?", ["Tomato", "Potato", "Onion",
 date_str = st.date_input("Which date price do you want?")
 
 if st.button("Predict Price"):
-    filled[date_col] = pd.to_datetime(filled[date_col])
+    prices = filled[veg].tolist()
+    lag1 = float(prices[-1])
+    lag2 = float(prices[-2])
+    lag3 = float(prices[-3])
+    last_date = filled.index.max()
     target_date = pd.to_datetime(date_str)
-    last_date = filled[date_col].max()
-    last_row = filled.iloc[-1]
-    temp = float(last_row[temp_col])
-    rain = int(last_row[rain_col])
-    last_prices = filled.tail(3)[price_col].tolist()
-    lag1 = float(last_prices[2])
-    lag2 = float(last_prices[1])
-    lag3 = float(last_prices[0])
 
     if target_date <= last_date:
-        match = filled[filled[date_col] == target_date]
-        if len(match) > 0:
-            st.success(f"Actual Price on {date_str}: {round(float(match.iloc[0][price_col]), 2)}")
+        if target_date in filled.index:
+            st.success(f"Actual Price of {veg} on {date_str}: {round(float(filled.loc[target_date, veg]), 2)}")
+            st.stop()
+        else:
+            st.info(f"Last available price: {round(lag1, 2)}")
             st.stop()
 
     days_diff = (target_date - last_date).days
+    temp = 25.0
+    rain = 0
+
     for i in range(days_diff):
         month = (last_date + pd.Timedelta(days=i+1)).month
         change1 = lag1 - lag2
@@ -50,4 +48,10 @@ if st.button("Predict Price"):
         lag3 = lag2
         lag2 = lag1
         lag1 = pred
-    st.success(f"Forecast Price for {date_str}: {round(pred, 2)}")
+
+    st.success(f"Forecast Price of {veg} for {date_str}: {round(pred, 2)}")
+
+
+
+
+   
